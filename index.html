@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<title>7-gangeren Snake</title>
+<style>
+    body {
+        background: #222;
+        color: #fff;
+        font-family: Arial, sans-serif;
+        text-align: center;
+    }
+    #gameCanvas {
+        background: #000;
+        display: block;
+        margin: 20px auto;
+        border: 4px solid #3fa34d;
+    }
+    #info {
+        margin-top: 10px;
+        font-size: 18px;
+    }
+    #quizBox {
+        display: none;
+        margin-top: 20px;
+    }
+    input {
+        padding: 5px;
+        font-size: 18px;
+        width: 80px;
+        text-align: center;
+    }
+</style>
+</head>
+<body>
+
+<h1>Snake – 7-gangeren</h1>
+
+<canvas id="gameCanvas" width="400" height="400"></canvas>
+
+<div id="info">
+    Poeng: <span id="score">0</span>  
+    &nbsp;|&nbsp;  
+    Liv: <span id="lives">3</span>
+</div>
+
+<div id="quizBox">
+    <p id="question"></p>
+    <input type="number" id="answer" autofocus>
+</div>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+const scoreEl = document.getElementById("score");
+const livesEl = document.getElementById("lives");
+const quizBox = document.getElementById("quizBox");
+const questionEl = document.getElementById("question");
+const answerInput = document.getElementById("answer");
+
+let grid = 20;
+let snake = [{x: 200, y: 200}];
+let dx = grid;
+let dy = 0;
+let food = spawnFood();
+let score = 0;
+let lives = 3;
+let currentMultiplier = 1; // number to multiply 7 with
+let awaitingAnswer = false;
+let speed = 120;
+
+document.addEventListener("keydown", changeDirection);
+
+function gameLoop() {
+    if (awaitingAnswer) return;
+    setTimeout(() => {
+        clearBoard();
+        moveSnake();
+        drawFood();
+        drawSnake();
+        checkGameOver();
+        requestAnimationFrame(gameLoop);
+    }, speed);
+}
+
+function clearBoard() {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+}
+
+function drawSnake() {
+    ctx.fillStyle = "#3fa34d";
+    snake.forEach(part => ctx.fillRect(part.x, part.y, grid - 1, grid - 1));
+}
+
+function moveSnake() {
+    let head = {x: snake[0].x + dx, y: snake[0].y + dy};
+    snake.unshift(head);
+
+    // Ate food?
+    if (head.x === food.x && head.y === food.y) {
+        startQuiz();
+        food = spawnFood();
+    } else {
+        snake.pop();
+    }
+}
+
+function spawnFood() {
+    return {
+        x: Math.floor(Math.random() * 20) * grid,
+        y: Math.floor(Math.random() * 20) * grid
+    };
+}
+
+function drawFood() {
+    ctx.fillStyle = "yellow";
+    ctx.fillRect(food.x, food.y, grid - 1, grid - 1);
+}
+
+function changeDirection(e) {
+    if (awaitingAnswer) return;
+
+    if (e.key === "ArrowUp" && dy === 0) { dx = 0; dy = -grid; }
+    if (e.key === "ArrowDown" && dy === 0) { dx = 0; dy = grid; }
+    if (e.key === "ArrowLeft" && dx === 0) { dx = -grid; dy = 0; }
+    if (e.key === "ArrowRight" && dx === 0) { dx = grid; dy = 0; }
+}
+
+function startQuiz() {
+    awaitingAnswer = true;
+    currentMultiplier = Math.floor(Math.random() * 12) + 1;
+    questionEl.textContent = `Hva er 7 × ${currentMultiplier}?`;
+    quizBox.style.display = "block";
+    answerInput.value = "";
+    answerInput.focus();
+}
+
+answerInput.addEventListener("keyup", (e) => {
+    if (e.key === "Enter") {
+        let userAnswer = Number(answerInput.value);
+        if (userAnswer === 7 * currentMultiplier) {
+            score++;
+            scoreEl.textContent = score;
+        } else {
+            lives--;
+            livesEl.textContent = lives;
+        }
+        quizBox.style.display = "none";
+        awaitingAnswer = false;
+        if (lives > 0) gameLoop();
+    }
+});
+
+function checkGameOver() {
+    let head = snake[0];
+
+    // Hit wall
+    if (head.x < 0 || head.x >= canvas.width || head.y < 0 || head.y >= canvas.height) {
+        lives = 0;
+    }
+
+    // Hit itself
+    for (let i = 1; i < snake.length; i++) {
+        if (head.x === snake[i].x && head.y === snake[i].y) lives = 0;
+    }
+
+    if (lives <= 0) {
+        alert("Game Over! Poeng: " + score);
+        document.location.reload();
+    }
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
